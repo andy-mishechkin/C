@@ -10,7 +10,7 @@ void print_array(const char *label, const int arr[], size_t len) {
     printf("\n");
 }
 
-int add_elem(int **snail, size_t *snail_size, size_t *snail_capacity, int elem) {
+bool add_elem(int **snail, size_t *snail_size, size_t *snail_capacity, int elem) {
     if (*snail_size >= *snail_capacity) {
         size_t snail_new_capacity = (*snail_capacity == 0) ? 2 : (*snail_capacity * 2);
         int *temp = realloc(*snail, snail_new_capacity * sizeof(int));
@@ -26,59 +26,58 @@ int add_elem(int **snail, size_t *snail_size, size_t *snail_capacity, int elem) 
             и мы навсегда потеряли бы адрес старого массива (произошла бы утечка памяти).
         */
         if (temp == NULL) {
-            return -1;
+            return false;
         }
         *snail = temp;
         *snail_capacity = snail_new_capacity;
     }
     (*snail)[(*snail_size)++] = elem;
-    return 0;
+    return true;
 }
 
-void move_right(int **snail, size_t *snail_size, size_t *snail_capacity, int *arr, int start_pos, int end_pos) {
+bool move_right(int **snail, size_t *snail_size, size_t *snail_capacity, int *arr, int start_pos, int end_pos) {
     for(int i = start_pos; i < end_pos; i++) {
-        if (add_elem(snail, snail_size, snail_capacity, arr[i]) != 0) {
-            fprintf(stderr, "[!]ERROR. Out of memory\n");
-            free(snail);
-        }
+        if (! add_elem(snail, snail_size, snail_capacity, arr[i])) 
+            return false;
     }
+    return true;
 }
 
-void move_left(int **snail, size_t *snail_size, size_t *snail_capacity, int *arr, int start_pos, int end_pos) {
+bool move_left(int **snail, size_t *snail_size, size_t *snail_capacity, int *arr, int start_pos, int end_pos) {
     for(int i = start_pos; i > end_pos; i--) {
-        if (add_elem(snail, snail_size, snail_capacity, arr[i]) != 0) {
-            fprintf(stderr, "[!]ERROR. Out of memory\n");
-            free(snail);
-        }
+        if (! add_elem(snail, snail_size, snail_capacity, arr[i]))
+            return false;
     }
+    return true;
 }
 
-void move_up(int **snail, size_t *snail_size, size_t *snail_capacity, int size, int (*arr)[size], int column, int start_pos, int end_pos) {
+bool move_up(int **snail, size_t *snail_size, size_t *snail_capacity, int size, int (*arr)[size], int column, int start_pos, int end_pos) {
     for(int i = start_pos; i > end_pos; i--) {
-        if (add_elem(snail, snail_size, snail_capacity, arr[i][column]) != 0) {
-            fprintf(stderr, "[!]ERROR. Out of memory\n");
-            free(snail);
-        }
+        if (! add_elem(snail, snail_size, snail_capacity, arr[i][column])) 
+            return false;
     }
+    return true;
 }
 
-void move_down(int **snail, size_t *snail_size, size_t *snail_capacity, int size, int (*arr)[size], int column, int start_pos, int end_pos) {
+bool move_down(int **snail, size_t *snail_size, size_t *snail_capacity, int size, int (*arr)[size], int column, int start_pos, int end_pos) {
     for(int i = start_pos; i < end_pos; i++) {
-        if (add_elem(snail, snail_size, snail_capacity, arr[i][column]) != 0) {
-            fprintf(stderr, "[!]ERROR. Out of memory\n");
-            free(snail);
-        }
+        if (! add_elem(snail, snail_size, snail_capacity, arr[i][column]))
+            return false;
     }
+    return true;
 }
 
-void get_rings(int **snail, size_t *snail_size, size_t *snail_capacity, int size, int (*arr)[size]) {
+//Моя функция
+bool get_snail(int **snail, size_t *snail_size, size_t *snail_capacity, int size, int (*arr)[size]) {
     int StartPos = 0;
     int EndPos = size - 1;
     while (true) {
-        move_right(snail, snail_size, snail_capacity, arr[StartPos], StartPos, EndPos);
-        move_down(snail, snail_size, snail_capacity, size, arr, EndPos, StartPos, EndPos);
-        move_left(snail, snail_size, snail_capacity, arr[EndPos], EndPos, StartPos);
-        move_up(snail, snail_size, snail_capacity, size, arr, StartPos, EndPos, StartPos);
+        if (! move_right(snail, snail_size, snail_capacity, arr[StartPos], StartPos, EndPos) ||
+            ! move_down(snail, snail_size, snail_capacity, size, arr, EndPos, StartPos, EndPos) ||
+            ! move_left(snail, snail_size, snail_capacity, arr[EndPos], EndPos, StartPos) ||
+            ! move_up(snail, snail_size, snail_capacity, size, arr, StartPos, EndPos, StartPos))
+                return false;
+
         if (size % 2 == 0 ) {
             if (EndPos - StartPos == 1) break;
         }
@@ -88,8 +87,34 @@ void get_rings(int **snail, size_t *snail_size, size_t *snail_capacity, int size
         StartPos++;
         EndPos--;
     }
-    if (size % 2 != 0 )
-        add_elem(snail, snail_size, snail_capacity, arr[StartPos][StartPos]);
+    if (size % 2 != 0 ) {
+        if (! add_elem(snail, snail_size, snail_capacity, arr[StartPos][StartPos]))
+            return false;
+    }
+    return true;
+}
+
+bool get_snail2(int **snail, size_t *snail_size, size_t *snail_capacity, int size, int (*arr)[size]) {
+    int StartPos = 0;
+    int EndPos = size - 1;
+
+    while (StartPos < EndPos) {
+        if (!move_right(snail, snail_size, snail_capacity, arr[StartPos], StartPos, EndPos) ||
+            !move_down(snail, snail_size, snail_capacity, size, arr, EndPos, StartPos, EndPos) ||
+            !move_left(snail, snail_size, snail_capacity, arr[EndPos], EndPos, StartPos) ||
+            !move_up(snail, snail_size, snail_capacity, size, arr, StartPos, EndPos, StartPos)) {
+            return false;
+        }
+        StartPos++;
+        EndPos--;
+    }
+
+    if (StartPos == EndPos) { // Сработает для любой нечётной матрицы (1x1, 3x3, 5x5...)
+        if (! add_elem(snail, snail_size, snail_capacity, arr[StartPos][StartPos])) {
+            return false;
+        }
+    }
+    return true;
 }
 
 int *init_snail(size_t *snail_size, size_t *snail_capacity) {
@@ -114,38 +139,38 @@ int main() {
     size_t snail_capacity;
 
     int *snail = init_snail(&snail_size, &snail_capacity);
-    if (snail == NULL) {
-        return 1;
-    }
-    get_rings(&snail, &snail_size, &snail_capacity, 3, arr1);
-    print_array("Snail1: ", snail, snail_size);
+    if (snail == NULL) return 1;
+    if (! get_snail2(&snail, &snail_size, &snail_capacity, 3, arr1))
+        fprintf(stderr, "[!]ERROR. Out of memory\n");
+    else
+        print_array("Snail1: ", snail, snail_size);
     printf("\n");
     free(snail);
 
     snail = init_snail(&snail_size, &snail_capacity);
-    if (snail == NULL) {
-        return 1;
-    }
-    get_rings(&snail, &snail_size, &snail_capacity, 4, arr2);
-    print_array("Snail2: ", snail, snail_size);
+    if (snail == NULL) return 1;
+    if (! get_snail2(&snail, &snail_size, &snail_capacity, 4, arr2))
+        fprintf(stderr, "[!]ERROR. Out of memory\n");
+    else
+        print_array("Snail2: ", snail, snail_size);
     printf("\n");
     free(snail);
 
     snail = init_snail(&snail_size, &snail_capacity);
-    if (snail == NULL) {
-        return 1;
-    }
-    get_rings(&snail, &snail_size, &snail_capacity, 5, arr3);
-    print_array("Snail3: ", snail, snail_size);
+    if (snail == NULL) return 1;
+    if (! get_snail2(&snail, &snail_size, &snail_capacity, 5, arr3))
+        fprintf(stderr, "[!]ERROR. Out of memory\n");
+    else
+        print_array("Snail3: ", snail, snail_size);
     printf("\n");
     free(snail);
 
     snail = init_snail(&snail_size, &snail_capacity);
-    if (snail == NULL) {
-        return 1;
-    }
-    get_rings(&snail, &snail_size, &snail_capacity, 6, arr4);
-    print_array("Snail4: ", snail, snail_size);
+    if (snail == NULL) return 1;
+    if (! get_snail2(&snail, &snail_size, &snail_capacity, 6, arr4))
+        fprintf(stderr, "[!]ERROR. Out of memory\n");
+    else
+        print_array("Snail4: ", snail, snail_size);
     printf("\n");
     free(snail);
 
